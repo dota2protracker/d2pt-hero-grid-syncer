@@ -1,0 +1,11 @@
+name: Feature Request
+description: Suggest an enhancement for D2PT Hero Grid Sync
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem or Idea
+      description: What workflow or improvement would you like to see?
+    validations:
+      required: true

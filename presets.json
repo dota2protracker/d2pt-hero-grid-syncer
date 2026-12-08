@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "presets": [
+    {
+      "slug": "d2pt-classic",
+      "label": "D2PT Classic",
+      "description": "Default Dota2ProTracker meta hero grid grouped by role.",
+      "url": "https://dota2protracker.com/meta-hero-grids/sync/preset/d2pt-classic.json"
+    },
+    {
+      "slug": "role-tier-list",
+      "label": "Role Tier List",
+      "description": "Heroes organized by role and current D2PT tier.",
+      "url": "https://dota2protracker.com/meta-hero-grids/sync/preset/role-tier-list.json"
+    },
+    {
+      "slug": "pro-meta",
+      "label": "Pro Meta",
+      "description": "Top contested heroes from recent professional matches.",
+      "url": "https://dota2protracker.com/meta-hero-grids/sync/preset/pro-meta.json"
+    }
+  ]
+}

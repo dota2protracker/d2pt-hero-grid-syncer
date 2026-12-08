@@ -1,0 +1,29 @@
+[package]
+name = "d2pt-sync-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core Steam discovery, Valve hero_grid_config.json v3 validation/merging, and Sync URL client for Dota2ProTracker Hero Grid Sync."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+url.workspace = true
+chrono.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tempfile.workspace = true
+directories.workspace = true
+sysinfo.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+winreg = "0.55"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util"] }

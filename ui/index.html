@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D2PT Hero Grid Sync</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title-row">
+          <h1>Hero grid sync</h1>
+          <span id="app-version" class="version-tag">v0.1.0-beta.1</span>
+          <span id="channel-pill" class="chip chip-meta">beta</span>
+        </div>
+        <p class="brand-subtitle">Keeps the D2PT hero grids in your Dota 2 client up to date.</p>
+      </div>
+      <span id="dota-status-pill" class="status status-ok"><i class="dot"></i><span>Dota 2 closed</span></span>
+    </header>
+
+    <main class="flow">
+      <!-- Step 1: accounts -->
+      <section class="panel step" aria-labelledby="h-profiles">
+        <div class="panel-header">
+          <span class="step-num" aria-hidden="true">1</span>
+          <h2 id="h-profiles">Choose your Steam accounts</h2>
+        </div>
+        <div id="steam-error" class="inline-alert alert-error hidden"></div>
+        <div class="picker" data-picker="profiles">
+          <div class="picker-field">
+            <span id="profiles-summary" class="picker-value">No account selected</span>
+            <button id="btn-choose-profiles" type="button" class="btn btn-sm picker-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="menu-profiles">
+              Choose
+              <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div id="menu-profiles" class="menu hidden" role="group" aria-label="Steam accounts">
+            <div class="menu-title">Sync grids to these accounts</div>
+            <div id="profiles-list" class="menu-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: sync -->
+      <section class="panel step step-sync" aria-labelledby="h-sync">
+        <div class="panel-header">
+          <span class="step-num" aria-hidden="true">2</span>
+          <h2 id="h-sync">Sync the grids</h2>
+        </div>
+
+        <div class="picker" data-picker="grids">
+          <div class="picker-field">
+            <span class="grids-label">Grids</span>
+            <span id="grids-summary" class="picker-value">None selected</span>
+            <button id="btn-change-grids" type="button" class="btn btn-sm picker-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="menu-grids">
+              Change
+              <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div id="menu-grids" class="menu hidden" role="group" aria-label="Grids to sync">
+            <div class="menu-title">D2PT preset (pick one)</div>
+            <div id="presets-list" class="menu-list"></div>
+            <div id="custom-sources-block" class="hidden">
+              <div class="menu-title">Your grids</div>
+              <div id="sources-list" class="menu-list"></div>
+            </div>
+            <form id="add-source-form" class="menu-form">
+              <label class="menu-title" for="input-source-url">Paste a grid from Hero Grid Studio</label>
+              <div class="add-source-row">
+                <input
+                  id="input-source-url"
+                  type="text"
+                  class="input-mono"
+                  placeholder="Sync URL or personal token"
+                  autocomplete="off"
+                  spellcheck="false"
+                  required
+                />
+                <button type="submit" class="btn btn-sm">Add</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <button id="btn-sync-now" class="btn btn-primary btn-hero">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 0 1-9.9 3.3M2.5 8a5.5 5.5 0 0 1 9.9-3.3M12.6 1.8v3h-3M3.4 14.2v-3h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="sync-btn-label">Sync now</span>
+        </button>
+
+        <div class="sync-foot">
+          <span id="sync-summary" class="sync-summary">Not synced yet</span>
+          <button id="btn-force-sync" class="btn btn-sm btn-quiet hidden" title="Write the grids now, even while Dota 2 is running">
+            Write now anyway
+          </button>
+        </div>
+      </section>
+
+      <!-- Advanced -->
+      <details id="advanced" class="advanced">
+        <summary>
+          <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Advanced options</span>
+          <span class="advanced-hint">Schedule, Steam folder, backups, activity</span>
+        </summary>
+
+        <div class="panel advanced-body">
+          <div class="tabs-header">
+            <div class="segmented" role="tablist">
+              <button class="tab-btn active" data-tab="settings" role="tab" aria-selected="true">Settings</button>
+              <button class="tab-btn" data-tab="steam" role="tab" aria-selected="false">Steam &amp; backups</button>
+              <button class="tab-btn" data-tab="activity" role="tab" aria-selected="false">
+                Activity <span id="log-count" class="count-badge">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Settings -->
+          <div id="tab-settings" class="tab-pane active" role="tabpanel">
+            <div class="settings-grid">
+              <div class="setting-group">
+                <label class="setting-label" for="select-sync-mode">When writing grids</label>
+                <select id="select-sync-mode">
+                  <option value="managed_merge">Update synced tabs, keep my own grids (recommended)</option>
+                  <option value="replace_all">Replace the whole grid file</option>
+                </select>
+                <span class="setting-help">A backup is saved before every write.</span>
+              </div>
+
+              <div class="setting-group">
+                <label class="setting-label" for="select-interval">Check for new grids</label>
+                <select id="select-interval">
+                  <option value="15">Every 15 minutes</option>
+                  <option value="30">Every 30 minutes (recommended)</option>
+                  <option value="60">Every hour</option>
+                  <option value="180">Every 3 hours</option>
+                  <option value="0">Only when I click Sync now</option>
+                </select>
+                <span class="setting-help">Unchanged grids are skipped, so frequent checks are cheap.</span>
+              </div>
+
+              <div class="setting-group">
+                <label class="setting-label" for="select-channel">App updates</label>
+                <div class="channel-row">
+                  <select id="select-channel">
+                    <option value="stable">Stable (recommended)</option>
+                    <option value="rc">Release candidate</option>
+                    <option value="beta">Beta</option>
+                  </select>
+                  <button id="btn-check-updates" class="btn btn-sm">Check now</button>
+                </div>
+                <span id="update-status-text" class="setting-help">Beta and RC get new builds earlier.</span>
+                <button id="btn-install-update" class="btn btn-sm btn-primary hidden">Install and restart</button>
+              </div>
+
+              <div class="setting-group toggles-group">
+                <label class="switch-row">
+                  <input id="toggle-defer-dota" type="checkbox" role="switch" />
+                  <span class="switch" aria-hidden="true"></span>
+                  <span class="switch-text">
+                    <strong>Wait until Dota 2 closes</strong>
+                    <small>Recommended. Dota overwrites the grid file when it exits.</small>
+                  </span>
+                </label>
+
+                <label class="switch-row">
+                  <input id="toggle-autostart" type="checkbox" role="switch" />
+                  <span class="switch" aria-hidden="true"></span>
+                  <span class="switch-text">
+                    <strong>Start when I log in</strong>
+                    <small>Runs quietly in the tray.</small>
+                  </span>
+                </label>
+
+                <label class="switch-row">
+                  <input id="toggle-custom-hosts" type="checkbox" role="switch" />
+                  <span class="switch" aria-hidden="true"></span>
+                  <span class="switch-text">
+                    <strong>Allow Sync URLs from other sites</strong>
+                    <small>Off: only dota2protracker.com links are accepted.</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Steam folder -->
+          <div id="tab-steam" class="tab-pane" role="tabpanel">
+            <div class="steam-path-bar">
+              <span class="steam-path-label">Steam folder</span>
+              <code id="steam-root-path" class="steam-path-value">Detecting…</code>
+            </div>
+            <div class="row-actions">
+              <button id="btn-rescan-steam" class="btn btn-sm">Rescan accounts</button>
+              <button id="btn-browse-steam" class="btn btn-sm">Choose folder</button>
+            </div>
+            <p class="setting-help">Found automatically. Change it only if Steam is installed somewhere unusual.</p>
+
+            <div class="field-label backups-title">Backups</div>
+            <p class="setting-help">A backup of each account's grid file is saved before every write.</p>
+            <div id="backups-list" class="backups-list"></div>
+          </div>
+
+          <!-- Activity -->
+          <div id="tab-activity" class="tab-pane" role="tabpanel">
+            <div id="activity-list" class="activity-list"></div>
+          </div>
+        </div>
+      </details>
+
+      <p class="tray-hint">Closing this window keeps syncing from the system tray.</p>
+    </main>
+  </div>
+
+  <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

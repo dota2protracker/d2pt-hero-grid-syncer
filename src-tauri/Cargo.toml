@@ -1,0 +1,30 @@
+[workspace]
+
+[package]
+name = "d2pt-hero-grid-app"
+version = "0.1.0-beta.1"
+edition = "2021"
+license = "MIT"
+description = "Dota2ProTracker Hero Grid Sync desktop application (Tauri v2)"
+
+[lib]
+name = "d2pt_hero_grid_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+d2pt-sync-core = { path = "../crates/sync-core" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+chrono = { version = "0.4", features = ["serde"] }
+url = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"

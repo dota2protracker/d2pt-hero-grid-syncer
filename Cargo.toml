@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sync-core",
+    "crates/cli",
+]
+# `src-tauri` is built as its own crate/member when Tauri desktop system libraries
+# (WebKit2GTK / GTK3 on Linux, WebView2 on Windows, WebKit on macOS) are available.
+# Keeping it excluded from default workspace commands allows headless Linux servers
+# and CI test jobs to run `cargo test` without desktop GUI libraries installed.
+exclude = [
+    "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0-beta.1"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/dota2protracker/d2pt-hero-grid-syncer"
+homepage = "https://dota2protracker.com/meta-hero-grids"
+authors = ["Dota2ProTracker Contributors"]
+rust-version = "1.80"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "fs", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip"] }
+url = "2"
+chrono = { version = "0.4", features = ["serde"] }
+sha2 = "0.10"
+hex = "0.4"
+tempfile = "3"
+directories = "6"
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+tracing = "0.1"

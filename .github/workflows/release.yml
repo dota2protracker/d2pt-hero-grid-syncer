@@ -1,0 +1,173 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing git tag to build & publish (e.g. v0.1.0-beta.1)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      channel: ${{ steps.meta.outputs.channel }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - id: meta
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [[ "$TAG" == *-alpha* || "$TAG" == *-beta* ]]; then
+            echo "channel=beta" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$TAG" == *-rc* ]]; then
+            echo "channel=rc" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-desktop:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+          - platform: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Install Linux Tauri system deps
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            src-tauri -> target
+
+      - name: Build CLI binary
+        run: cargo build --release --package d2pt-grid-sync-cli --target ${{ matrix.target }}
+
+      - name: Package CLI binary (Unix)
+        if: matrix.platform != 'windows-latest'
+        shell: bash
+        run: |
+          mkdir -p dist-extra
+          tar -czf "dist-extra/d2pt-grid-sync-${{ matrix.target }}.tar.gz" \
+            -C "target/${{ matrix.target }}/release" d2pt-grid-sync
+
+      - name: Package CLI binary (Windows)
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-extra | Out-Null
+          Compress-Archive -Force `
+            -Path "target\${{ matrix.target }}\release\d2pt-grid-sync.exe" `
+            -DestinationPath "dist-extra\d2pt-grid-sync-${{ matrix.target }}.zip"
+
+      - name: Build Tauri v2 Desktop App
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          D2PT_UPDATER_PUBKEY: ${{ vars.D2PT_UPDATER_PUBKEY }}
+        with:
+          projectPath: .
+          tagName: ${{ needs.prepare.outputs.tag }}
+          releaseName: "D2PT Hero Grid Sync ${{ needs.prepare.outputs.tag }}"
+          releaseBody: |
+            ### Quick Download
+            - **Windows (portable — no install needed):** download `D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe` and double-click to run.
+            - **Windows (installer):** download the `*-setup.exe` or `*.msi` installer.
+            - **macOS:** download the `*.dmg` (`aarch64` for Apple Silicon, `x64` for Intel).
+            - **Linux:** download the `*.AppImage` or `*.deb`.
+            - **CLI only:** download `d2pt-grid-sync-<target>.zip` / `.tar.gz`.
+
+            See [CHANGELOG.md](https://github.com/dota2protracker/d2pt-hero-grid-syncer/blob/${{ needs.prepare.outputs.tag }}/CHANGELOG.md) for changes in `${{ needs.prepare.outputs.tag }}` (channel: `${{ needs.prepare.outputs.channel }}`).
+          releaseDraft: true
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          args: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && format('--target {0} --config src-tauri/tauri.release.conf.json', matrix.target) || format('--target {0}', matrix.target) }}
+
+      - name: Stage Windows portable desktop exe
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          Copy-Item `
+            -Path "src-tauri\target\${{ matrix.target }}\release\d2pt-hero-grid-app.exe" `
+            -Destination "dist-extra\D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe"
+
+      - name: Upload extra release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ needs.prepare.outputs.tag }}" dist-extra/* -R "${{ github.repository }}" --clobber
+
+  finalize-release:
+    needs: [prepare, build-desktop]
+    runs-on: ubuntu-latest
+    # Configure a GitHub Environment named `stable-release` with required reviewers
+    # if you want a 1-click human approval gate before publishing stable releases.
+    environment: ${{ needs.prepare.outputs.channel == 'stable' && 'stable-release' || '' }}
+    steps:
+      - name: Publish GitHub Release and Channel Manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          REPO="${{ github.repository }}"
+          gh release edit "$TAG" -R "$REPO" --draft=false --prerelease="$PRERELEASE"
+
+          # Mirror latest.json onto the channel rolling release (`channel-beta` or `channel-rc`)
+          # so users subscribed to Beta/RC receive automatic in-app updates.
+          if [[ "$CHANNEL" == "beta" || "$CHANNEL" == "rc" ]]; then
+            CHANNEL_TAG="channel-${CHANNEL}"
+            mkdir -p /tmp/channel-manifest
+            if gh release download "$TAG" -R "$REPO" --pattern "latest.json" --dir /tmp/channel-manifest; then
+              if gh release view "$CHANNEL_TAG" -R "$REPO" >/dev/null 2>&1; then
+                gh release upload "$CHANNEL_TAG" -R "$REPO" /tmp/channel-manifest/latest.json --clobber
+              else
+                gh release create "$CHANNEL_TAG" -R "$REPO" /tmp/channel-manifest/latest.json \
+                  --prerelease \
+                  --title "Updater Channel: ${CHANNEL}" \
+                  --notes "Rolling updater manifest for the ${CHANNEL} release channel."
+              fi
+            fi
+          fi
