@@ -188,7 +188,14 @@ pub async fn fetch_sync_url(
         }
 
         let response = req.send().await?;
-        if response.status().is_redirection() {
+        if matches!(
+            response.status(),
+            StatusCode::MOVED_PERMANENTLY
+                | StatusCode::FOUND
+                | StatusCode::SEE_OTHER
+                | StatusCode::TEMPORARY_REDIRECT
+                | StatusCode::PERMANENT_REDIRECT
+        ) {
             if hop == MAX_REDIRECTS {
                 return Err(SyncError::InvalidUrl(format!(
                     "Exceeded maximum redirect limit ({MAX_REDIRECTS})"
