@@ -10,7 +10,7 @@ Automatically keeps your Dota 2 hero pick screen grids up to date with **[Dota2P
 
 Get the latest version from **[GitHub Releases](https://github.com/dota2protracker/d2pt-hero-grid-syncer/releases)** — no coding or setup tools needed:
 
-- **Windows (easiest — no install needed):** Download **`D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe`** and double-click it to run. *(Or download the `*-setup.exe` / `*.msi` installer if you prefer a normal Start Menu install.)*
+- **Windows (easiest — no install needed):** Download **`D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe`** and double-click it to run. *(Or download the `*-setup.exe` installer if you prefer a normal Start Menu install.)*
 - **macOS:** Download the **`*.dmg`** file (`aarch64` for Apple Silicon M1–M4, `x64` for Intel Macs).
 - **Linux:** Download the **`*.AppImage`** or **`*.deb`** file.
 

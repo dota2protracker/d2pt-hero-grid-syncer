@@ -112,7 +112,7 @@ jobs:
           releaseBody: |
             ### Quick Download
             - **Windows (portable — no install needed):** download `D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe` and double-click to run.
-            - **Windows (installer):** download the `*-setup.exe` or `*.msi` installer.
+            - **Windows (installer):** download the `*-setup.exe` installer.
             - **macOS:** download the `*.dmg` (`aarch64` for Apple Silicon, `x64` for Intel).
             - **Linux:** download the `*.AppImage` or `*.deb`.
             - **CLI only:** download `d2pt-grid-sync-<target>.zip` / `.tar.gz`.
