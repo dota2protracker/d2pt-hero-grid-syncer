@@ -1,34 +1,51 @@
 # D2PT Hero Grid Sync
 
-Open-source, lightweight **Tauri v2** desktop app (plus headless CLI) that keeps your local Dota 2 `hero_grid_config.json` files synced with **Dota2ProTracker Hero Grid Studio** presets or personal Sync URLs across one or more local Steam profiles.
+Automatically keeps your Dota 2 hero pick screen grids up to date with **[Dota2ProTracker](https://dota2protracker.com/meta-hero-grids)** — without erasing your own custom grids.
 
-## Download & Quick Start (No Build Required)
+<p align="center">
+  <img src="docs/app-screenshot.png" alt="D2PT Hero Grid Sync desktop app" width="600" />
+</p>
 
-Download the latest build directly from **[GitHub Releases](https://github.com/dota2protracker/d2pt-hero-grid-syncer/releases)**:
+## Download
 
-- **Windows (easiest — portable `.exe`):** Download `D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe` and double-click it to run (no installer needed). *(Or grab the `*-setup.exe` / `*.msi` installer.)*
-- **macOS:** Download the `*.dmg` (`aarch64` for Apple Silicon, `x64` for Intel).
-- **Linux:** Download the `*.AppImage` or `*.deb`.
+Get the latest version from **[GitHub Releases](https://github.com/dota2protracker/d2pt-hero-grid-syncer/releases)** — no coding or setup tools needed:
 
-### How to use
-1. Launch **D2PT Hero Grid Sync** — your local Steam accounts are detected automatically, and your existing `hero_grid_config.json` is backed up once as `hero_grid_config.backup.json` in the same folder.
-2. Select your Steam account(s) and choose a built-in D2PT preset (or paste a Sync URL / personal token from [Dota2ProTracker Hero Grid Studio](https://dota2protracker.com/meta-hero-grids)).
-3. Click **Sync Now** — or leave it running in the system tray to stay updated automatically.
+- **Windows (easiest — no install needed):** Download **`D2PT-Hero-Grid-Sync-windows-x86_64-portable.exe`** and double-click it to run. *(Or download the `*-setup.exe` / `*.msi` installer if you prefer a normal Start Menu install.)*
+- **macOS:** Download the **`*.dmg`** file (`aarch64` for Apple Silicon M1–M4, `x64` for Intel Macs).
+- **Linux:** Download the **`*.AppImage`** or **`*.deb`** file.
 
-> **Note (Beta):** Early beta builds are not EV code-signed yet, so Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway**, or build from source below.
+> **Windows SmartScreen warning (Beta):** Because beta builds are not code-signed yet, Windows may show *"Windows protected your PC"* the first time you open it. Click **More info → Run anyway** (the full source code is public right here in this repository).
 
-## Features
+---
 
-- **Zero-framework Tauri v2 desktop app:** Pure Rust core + lightweight vanilla HTML/CSS/JS UI (~5–10 MB installer, no Electron/Chromium runtime overhead).
-- **Automatic Steam profile discovery:** Finds your Steam folder (Windows Registry / Linux / Flatpak / macOS) and parses `config/loginusers.vdf` so you select accounts by Steam persona name rather than raw numeric IDs.
-- **Managed Tab Merge (default):** Updates only the grid tabs owned by your configured Sync URLs while preserving custom grids you created inside Dota 2. (Optional *Replace Entire File* mode included.)
-- **Built-in Presets & Personal Sync Tokens:** Select official presets (`d2pt-classic`, `role-tier-list`, `pro-meta`) from the UI dropdown (configured in `presets.json`), or paste a full Sync URL or personal token directly.
-- **Automatic One-Time Backup & Restore:** Saves your pre-existing `hero_grid_config.json` once as `hero_grid_config.backup.json` in the same folder before the first sync write (never overwriting it with synced D2PT grids), with atomic temp-file-then-rename writes.
-- **Dota 2 Running Guard:** Detects running `dota2.exe` / `dota2` processes and defers writes until Dota 2 exits so Steam Cloud or Dota’s exit save doesn’t clobber your synced grid.
-- **Efficient `ETag` Polling:** Sends `If-None-Match` headers and skips disk writes on `304 Not Modified`.
-- **Release Channels:** Switch between `Stable`, `Release Candidate (RC)`, and `Beta` channels inside the app.
+## How to Use (30 Seconds)
 
-## Repository Layout
+1. **Choose your Steam account(s)**
+   Open the app. It automatically finds your Steam folder and lists your accounts by your Steam display name. Click **Choose** and check the account(s) you play Dota 2 on.
+2. **Choose your grids**
+   Click **Change** in Step 2:
+   - Pick a built-in preset (**D2PT Classic**, **Role Tier List**, or **Pro Meta**), **or**
+   - Paste a Sync URL or personal token from **[Dota2ProTracker Hero Grid Studio](https://dota2protracker.com/meta-hero-grids)** into the box and click **Add**.
+3. **Click `SYNC NOW`**
+   Your hero grids are updated right away. Next time you open Dota 2 and go to the **Heroes** tab, select the D2PT grid from the grid dropdown.
+
+When you close the window, the app keeps running quietly in your **system tray** (near the clock) and checks for meta updates every 30 minutes. Right-click the tray icon anytime to **Open**, **Sync Now**, or **Quit**.
+
+---
+
+## Good to Know
+
+- **Your own grids stay safe:** By default, the app only updates D2PT tabs and keeps any custom hero grids you made in Dota 2.
+- **Automatic one-time backup:** Before changing your grids for the first time, the app saves a copy of your original grid file as `hero_grid_config.backup.json` in the same folder and never overwrites it. To revert anytime, open **Advanced options → Steam & backups** and click **Restore**.
+- **Safe while playing:** If Dota 2 is open, the app waits until you close the game before updating the file so Dota 2 / Steam Cloud won't overwrite it.
+- **100% VAC-safe:** This tool only edits Dota 2's standard local hero grid file (the exact same file Dota's built-in Hero Grid Editor uses). It never attaches to Dota 2, reads game memory, or modifies game binaries.
+- **Start with Windows/macOS (optional):** Open **Advanced options → Settings** and turn on **Start when I log in** if you never want to think about updating grids again.
+
+---
+
+## For Developers
+
+### Repository Layout
 
 ```text
 crates/
@@ -36,31 +53,29 @@ crates/
   cli/         Headless CLI binary (`d2pt-grid-sync`) built on `sync-core`
 src-tauri/     Tauri v2 desktop wrapper (tray icon, autostart, background scheduler, IPC commands, updater)
 ui/            Zero-framework HTML/CSS/JS desktop interface
+presets.json   Built-in D2PT preset definitions (overridable via `<config_dir>/presets.json`)
 .github/       Cross-platform CI & tagged release workflows (Windows, Linux, macOS)
 ```
 
-## Sync URL Contract
+### Sync URL Contract
 
 A Sync URL returns a valid Valve `version: 3` `hero_grid_config.json` payload:
 
-- **Public preset URLs:** `https://dota2protracker.com/meta-hero-grids/sync/preset/<slug>.json` (e.g., `d2pt-classic`, `role-tier-list`, `pro-meta`)
-- **Personal capability URLs:** `https://dota2protracker.com/meta-hero-grids/sync/<token>.json`
+- **Public preset URLs:** `https://dota2protracker.com/meta-hero-grids/sync/preset/<slug>.json` (`d2pt-classic`, `role-tier-list`, `pro-meta`)
+- **Personal capability URLs:** `https://dota2protracker.com/meta-hero-grids/sync/<token>.json` (users can also paste just the raw token or a Studio share URL)
 - **Optional response headers:** `ETag`, `X-D2PT-Patch`, `X-D2PT-Source-Name`, `X-D2PT-Schema`
 
-By default, only `https://dota2protracker.com` (and subdomains) are allowed. Self-hosted HTTPS or localhost URLs require enabling **Allow custom Sync URL hosts** in Settings.
+By default, only HTTPS URLs on `dota2protracker.com` (and subdomains) are allowed across initial requests and all HTTP redirects. Self-hosted HTTPS or localhost URLs require enabling **Allow Sync URLs from other sites** in **Advanced options → Settings**.
 
-## Development
-
-### Run Core & CLI Tests (No GUI Libraries Needed)
+### Build & Test from Source
 
 ```bash
+# Run core & CLI tests (no GUI libraries needed)
 cargo test --workspace
 cargo run --package d2pt-grid-sync-cli -- discover
 ```
 
-### Run / Build the Tauri v2 Desktop App
-
-Install [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS (on Ubuntu/Debian Linux: `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, `pkg-config`), then:
+To run or build the Tauri v2 desktop app, install [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS (on Ubuntu/Debian Linux: `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, `pkg-config`), then:
 
 ```bash
 cargo install tauri-cli --version "^2"
@@ -69,7 +84,7 @@ cargo tauri dev
 cargo tauri build
 ```
 
-## Release Channels
+### Release Channels
 
 - `vX.Y.Z-beta.N` → **Beta** prerelease (`channel-beta`)
 - `vX.Y.Z-rc.N` → **Release Candidate** prerelease (`channel-rc`)
