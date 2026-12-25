@@ -7,10 +7,10 @@ use crate::merge::merge_hero_grids;
 use crate::process::is_dota2_running;
 use crate::steam::{grid_path_for_profile_checked, resolve_steam_root};
 use chrono::{DateTime, Utc};
-use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
+use wreq::Client;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SyncOptions {

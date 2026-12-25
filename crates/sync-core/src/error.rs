@@ -9,7 +9,7 @@ pub enum SyncError {
     DisallowedHost { host: String },
 
     #[error("HTTP request failed: {0}")]
-    Http(#[from] reqwest::Error),
+    Http(#[from] wreq::Error),
 
     #[error("HTTP server returned status {status} for {url}")]
     HttpStatus { status: u16, url: String },

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Use a Chrome 147 TLS/HTTP/2 profile for sync requests to improve compatibility with Cloudflare-protected D2PT endpoints. This does not execute JavaScript challenges.
+- Raise the minimum supported Rust version to 1.98 for the browser-emulation HTTP client.
+
 ## v0.1.0-beta.1
 
 - Initial Tauri v2 desktop app and headless `d2pt-grid-sync` CLI release.

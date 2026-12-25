@@ -1,9 +1,11 @@
 use crate::error::{SyncError, SyncResult};
 use crate::grid::{HeroGridFile, MAX_GRID_PAYLOAD_BYTES};
-use reqwest::header::{ETAG, IF_NONE_MATCH, LOCATION, USER_AGENT};
-use reqwest::{Client, StatusCode};
+use futures_util::StreamExt;
 use std::time::Duration;
 use url::Url;
+use wreq::header::{ETAG, IF_NONE_MATCH, LOCATION};
+use wreq::{Client, StatusCode};
+use wreq_util::Emulation;
 
 pub const DEFAULT_ALLOWED_HOSTS: &[&str] = &["dota2protracker.com", "www.dota2protracker.com"];
 pub const CANONICAL_SYNC_BASE: &str = "https://dota2protracker.com/meta-hero-grids/sync";
@@ -154,14 +156,15 @@ pub fn validate_sync_url(raw_url: &str, allow_custom_hosts: bool) -> SyncResult<
 }
 
 pub fn build_http_client() -> SyncResult<Client> {
-    let ua = format!("D2PT-HeroGridSync/{}", env!("CARGO_PKG_VERSION"));
     Ok(Client::builder()
+        // Use a browser protocol profile rather than a custom User-Agent alone.
+        // Cloudflare can evaluate TLS and HTTP/2 fingerprints before request headers.
+        .emulation(Emulation::Chrome147)
         .timeout(Duration::from_secs(20))
         .connect_timeout(Duration::from_secs(10))
         // Redirects are handled manually in `fetch_sync_url` so every hop is re-validated
         // against the scheme and host allowlist.
-        .redirect(reqwest::redirect::Policy::none())
-        .user_agent(ua)
+        .redirect(wreq::redirect::Policy::none())
         .build()?)
 }
 
@@ -179,10 +182,7 @@ pub async fn fetch_sync_url(
 
     let mut resp = None;
     for hop in 0..=MAX_REDIRECTS {
-        let mut req = client.get(current_url.clone()).header(
-            USER_AGENT,
-            format!("D2PT-HeroGridSync/{}", env!("CARGO_PKG_VERSION")),
-        );
+        let mut req = client.get(current_url.as_str());
         if let Some(tag) = sanitized_etag {
             req = req.header(IF_NONE_MATCH, tag);
         }
@@ -220,7 +220,7 @@ pub async fn fetch_sync_url(
         break;
     }
 
-    let mut resp = resp.ok_or_else(|| SyncError::InvalidUrl("No HTTP response received".into()))?;
+    let resp = resp.ok_or_else(|| SyncError::InvalidUrl("No HTTP response received".into()))?;
 
     if resp.status() == StatusCode::NOT_MODIFIED {
         return Ok(FetchOutcome::NotModified);
@@ -249,7 +249,9 @@ pub async fn fetch_sync_url(
     };
 
     let mut buf: Vec<u8> = Vec::new();
-    while let Some(chunk) = resp.chunk().await? {
+    let mut chunks = resp.bytes_stream();
+    while let Some(chunk) = chunks.next().await {
+        let chunk = chunk?;
         if buf.len().saturating_add(chunk.len()) > MAX_GRID_PAYLOAD_BYTES {
             return Err(SyncError::PayloadTooLarge {
                 max_bytes: MAX_GRID_PAYLOAD_BYTES,
@@ -262,7 +264,7 @@ pub async fn fetch_sync_url(
     Ok(FetchOutcome::Updated { grid, meta })
 }
 
-fn header_string(resp: &reqwest::Response, name: &str) -> Option<String> {
+fn header_string(resp: &wreq::Response, name: &str) -> Option<String> {
     resp.headers()
         .get(name)
         .and_then(|v| v.to_str().ok())

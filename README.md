@@ -69,6 +69,8 @@ By default, only HTTPS URLs on `dota2protracker.com` (and subdomains) are allowe
 
 ### Build & Test from Source
 
+Building from source requires **Rust 1.98 or newer** and a **stable Go toolchain** (used by the browser-compatible HTTP client).
+
 ```bash
 # Run core & CLI tests (no GUI libraries needed)
 cargo test --workspace
